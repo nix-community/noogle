@@ -106,11 +106,11 @@
         "nixpkgs-regression": "nixpkgs-regression"
       },
       "locked": {
-        "lastModified": 1797462872,
-        "narHash": "sha256-xNDEKRGg/wdc8ZNWUiJ+sgYSqgmqWcyncdjJezFD+II=",
+        "lastModified": 1797530524,
+        "narHash": "sha256-ey+/hyoktPgelGpAcHMfxQO0qI+ge4avjV83nBj/fD4=",
         "owner": "NixOS",
         "repo": "nix",
-        "rev": "406cb26a35ece3d6bf557f50df1969d709bd7599",
+        "rev": "2e17c04e91db2f2510f3409062781a30abc428cc",
         "type": "github"
       },
       "original": {
