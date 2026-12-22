@@ -114,7 +114,18 @@ export function findTypeByPath(path: string[]): string | undefined {
  * These functions are not part of `lib`.
  */
 export function isNixosUtils(path: string[] | undefined): boolean {
-  return path?.[0] === "utils";
+  return path?.[0] === "nixos" && path?.[1] === "utils";
+}
+
+/**
+ * The category of a function, shown as a badge in the search results.
+ * NixOS sets keep their set name, so "nixos/utils" and "nixos/lib" stay apart.
+ */
+export function categoryOf(path: string[] | undefined): string | undefined {
+  if (path?.[0] === "nixos" && path.length > 2) {
+    return path.slice(0, 2).join("/");
+  }
+  return path?.[0];
 }
 
 export const nixosUtilsHint =
