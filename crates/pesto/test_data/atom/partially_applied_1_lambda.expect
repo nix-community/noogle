@@ -1,1 +1,1 @@
-Some(NixDocComment { content: None, count_applied: Some(1) })
+Some(NixDocComment { content: None, count_applied: Some(1), expr: Some(NODE_LAMBDA@27..37) })

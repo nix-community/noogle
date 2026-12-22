@@ -1,1 +1,1 @@
-Some(NixDocComment { content: Some("Docs"), count_applied: Some(0) })
+Some(NixDocComment { content: Some("Docs"), count_applied: Some(0), expr: Some(NODE_ATTRPATH_VALUE@41..52) })
