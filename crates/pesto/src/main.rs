@@ -146,6 +146,17 @@ pub fn find_document_content<'a>(
     }
 }
 
+// An inherited attribute, e.g. `lib.concatStrings`, has no expression of its own.
+fn alias_binding_expr<'a>(
+    item: &Docs,
+    all: &'a HashMap<Rc<ValuePath>, Docs>,
+) -> Option<&'a String> {
+    item.aliases
+        .iter()
+        .flatten()
+        .find_map(|alias| all.get(alias).and_then(|a| a.docs.attr.expr.as_ref()))
+}
+
 #[derive(Serialize, Debug, Clone)]
 struct Document<'a> {
     meta: DocumentFrontmatter<'a>,
@@ -193,7 +204,12 @@ impl<'a> FromDocs<'a> for Document<'a> {
                 path: &item.path,
                 aliases: item.aliases.as_ref(),
                 attr_position: item.docs.attr.position.as_ref(),
-                attr_expr: item.docs.attr.expr.as_ref(),
+                attr_expr: item
+                    .docs
+                    .attr
+                    .expr
+                    .as_ref()
+                    .or_else(|| alias_binding_expr(item, data)),
                 lambda_position: item.docs.lambda.as_ref().and_then(|i| i.position.as_ref()),
                 lambda_expr: item.docs.lambda.as_ref().and_then(|i| i.expr.as_ref()),
                 is_primop: item.docs.lambda.as_ref().map(|i| i.is_primop),

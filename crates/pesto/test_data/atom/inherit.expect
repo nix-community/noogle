@@ -1,1 +1,1 @@
-Some(NixDocComment { content: None, count_applied: None, expr: Some(NODE_INHERIT_FROM@15..29) })
+Some(NixDocComment { content: None, count_applied: None, expr: None })
