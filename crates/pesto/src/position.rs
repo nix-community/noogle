@@ -496,18 +496,10 @@ impl<'a> DocComment<'a> for DocIndex<'a> {
                     _ => {
                         let res = get_expr_docs(expr);
 
-                        if res.is_none() {
-                            NixDocComment {
-                                content: None,
-                                count_applied: None,
-                                expr: Some(expr.clone()),
-                            }
-                        } else {
-                            NixDocComment {
-                                content: res.as_ref().map(|v| v.0.to_owned()),
-                                count_applied: None,
-                                expr: res.as_ref().map(|v| v.1.to_owned()),
-                            }
+                        NixDocComment {
+                            content: res.as_ref().map(|v| v.0.to_owned()),
+                            count_applied: None,
+                            expr: implementation_expr(expr, res.map(|v| v.1)),
                         }
                     }
                 };
@@ -550,6 +542,25 @@ fn get_parent_lambda(expr: &SyntaxNode) -> (SyntaxNode, usize) {
         lambda_parent = peek_parent_lambda(node);
     }
     (res, count_outer_lambda)
+}
+
+// `inherit (self.strings) concatStrings;` holds only a name, and a name is no implementation.
+fn implementation_expr(expr: &SyntaxNode, documented: Option<SyntaxNode>) -> Option<SyntaxNode> {
+    if is_inherit_or_child(expr) {
+        None
+    } else {
+        documented.or_else(|| Some(expr.clone()))
+    }
+}
+
+fn is_inherit_or_child(node: &SyntaxNode) -> bool {
+    let is_inherit = |n: &SyntaxNode| {
+        matches!(
+            n.kind(),
+            rnix::SyntaxKind::NODE_INHERIT | rnix::SyntaxKind::NODE_INHERIT_FROM
+        )
+    };
+    is_inherit(node) || node.parent().is_some_and(|p| is_inherit(&p))
 }
 
 /// Returns the attribute binding around a lambda,

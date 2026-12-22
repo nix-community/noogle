@@ -209,6 +209,7 @@ export default async function Page(props: {
   const expr_code = (meta?.lambda_expr || meta?.attr_expr) ?? null;
 
   const skipNixpkgsRender = !item?.content?.source?.position && meta?.is_primop;
+  const isUnappliedPrimop = meta?.is_primop && !meta.count_applied;
 
   // in case source rendering is skipped, source is a primop
   // That mean language docs MUST exist (unless export is incomplete)
@@ -446,7 +447,7 @@ export default async function Page(props: {
                 <MDX source={`\`\`\`haskell\n${signature.trim()}\n\`\`\`\n`} />
               </>
             )}
-            {meta?.is_primop &&
+            {isUnappliedPrimop &&
               (() => {
                 const builtinName = meta?.path?.[meta.path.length - 1];
                 // Need to check hasOwn, because javascript adds prototype methods, which return true for index checks.
