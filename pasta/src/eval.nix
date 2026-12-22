@@ -160,9 +160,12 @@ let
           ];
           mode = "recursive";
         };
-        utils = {
+        nixos-utils = {
           set = nixos-utils;
-          path = [ "utils" ];
+          path = [
+            "nixos"
+            "utils"
+          ];
           mode = "recursive";
           # Option definitions, not functions that users call.
           ignores = [ "unitOptions" ];

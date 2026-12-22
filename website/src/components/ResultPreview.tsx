@@ -12,7 +12,12 @@ import {
 import { PagefindResult } from "./Pagefind";
 import { Lambda, Nix } from "./Lambda";
 import { data } from "@/models/data";
-import { findType, isNixosUtils, nixosUtilsHint } from "@/models/nix";
+import {
+  categoryOf,
+  findType,
+  isNixosUtils,
+  nixosUtilsHint,
+} from "@/models/nix";
 
 import DataObjectIcon from "@mui/icons-material/DataObject";
 
@@ -29,7 +34,7 @@ export const ResultPreview = (props: ResultPreviewProps) => {
   const isFunctor = !!item?.meta?.is_functor;
   const isPrimop = item?.meta?.is_primop;
   const cntAliases = item?.meta?.aliases?.length;
-  const category = item?.meta?.path?.[0];
+  const category = categoryOf(item?.meta?.path);
   const isUtils = isNixosUtils(item?.meta?.path);
 
   const icon = isFunctor ? <DataObjectIcon /> : isPrimop ? <Lambda /> : <Nix />;
