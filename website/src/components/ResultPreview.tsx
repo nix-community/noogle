@@ -12,7 +12,7 @@ import {
 import { PagefindResult } from "./Pagefind";
 import { Lambda, Nix } from "./Lambda";
 import { data } from "@/models/data";
-import { findType } from "@/models/nix";
+import { findType, isNixosUtils, nixosUtilsHint } from "@/models/nix";
 
 import DataObjectIcon from "@mui/icons-material/DataObject";
 
@@ -30,6 +30,7 @@ export const ResultPreview = (props: ResultPreviewProps) => {
   const isPrimop = item?.meta?.is_primop;
   const cntAliases = item?.meta?.aliases?.length;
   const category = item?.meta?.path?.[0];
+  const isUtils = isNixosUtils(item?.meta?.path);
 
   const icon = isFunctor ? <DataObjectIcon /> : isPrimop ? <Lambda /> : <Nix />;
   return (
@@ -126,6 +127,16 @@ export const ResultPreview = (props: ResultPreviewProps) => {
                   variant="outlined"
                   color="warning"
                   label="builtin"
+                />
+              </Tooltip>
+            )}
+            {isUtils && (
+              <Tooltip title={nixosUtilsHint}>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  color="warning"
+                  label="NixOS module argument"
                 />
               </Tooltip>
             )}

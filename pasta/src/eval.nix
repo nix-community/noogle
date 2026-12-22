@@ -16,6 +16,12 @@
 let
   inherit (pkgs) lib;
   make-disk-image = import (repo + "/nixos/lib/make-disk-image.nix");
+  # NixOS passes this set to modules as the `utils` argument.
+  # Only the body of mkStateRevisionOption reads `config`, and noogle never calls it.
+  nixos-utils = import (repo + "/nixos/lib/utils.nix") {
+    inherit lib pkgs;
+    config = throw "noogle: nixos/lib/utils.nix needs a NixOS config";
+  };
   tools = import ./tools.nix { inherit lib; };
   inherit (tools) getDocsFromSet collectFns toFile;
 
@@ -153,6 +159,13 @@ let
             "vmTools"
           ];
           mode = "recursive";
+        };
+        utils = {
+          set = nixos-utils;
+          path = [ "utils" ];
+          mode = "recursive";
+          # Option definitions, not functions that users call.
+          ignores = [ "unitOptions" ];
         };
 
         ############# Shallow analysis
