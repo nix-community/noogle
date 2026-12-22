@@ -110,14 +110,6 @@ export function findTypeByPath(path: string[]): string | undefined {
 }
 
 /**
- * NixOS passes `nixos/lib/utils.nix` to modules as the `utils` argument.
- * These functions are not part of `lib`.
- */
-export function isNixosUtils(path: string[] | undefined): boolean {
-  return path?.[0] === "nixos" && path?.[1] === "utils";
-}
-
-/**
  * The category of a function, shown as a badge in the search results.
  * NixOS sets keep their set name, so "nixos/utils" and "nixos/lib" stay apart.
  */
@@ -128,26 +120,23 @@ export function categoryOf(path: string[] | undefined): string | undefined {
   return path?.[0];
 }
 
-/**
- * The name that users type in Nix code.
- * "nixos" only groups the NixOS sets in noogle, so the name drops it.
- * Example: ["nixos", "utils", "escapeSystemdPath"] -> "utils.escapeSystemdPath"
- */
-export function qualifiedName(path: string[]): string {
-  return (path[0] === "nixos" ? path.slice(1) : path).join(".");
-}
+export type NixosSet = {
+  qualifiedPrefix: string;
+  chipLabel: string;
+  tooltip: string;
+  usageMarkdown: (parts: string[]) => string;
+};
 
-/**
- * Markdown that shows how to get a nixos.utils function.
- * The heading gets the id "usage".
- */
-export function nixosUtilsUsage(path: string[]): string {
-  const parts = path.slice(1);
-  const name = parts[parts.length - 1];
-  const parent = parts.slice(0, -1).join(".");
-  return `## Usage
-
-This function is not part of \`lib\`.
+const nixosSets: Record<string, NixosSet> = {
+  utils: {
+    qualifiedPrefix: "utils",
+    chipLabel: "NixOS module argument",
+    tooltip:
+      'This function is not part of lib. NixOS passes it to modules as the "utils" argument. Outside of a NixOS module, build it yourself: import <nixpkgs/nixos/lib/utils.nix> { inherit lib config pkgs; }',
+    usageMarkdown: (parts) => {
+      const name = parts[parts.length - 1];
+      const parent = ["utils", ...parts.slice(0, -1)].join(".");
+      return `This function is not part of \`lib\`.
 NixOS passes it to modules as the \`utils\` argument.
 
 In a NixOS module:
@@ -169,10 +158,52 @@ Outside of a NixOS module, import it yourself.
 let
   utils = import <nixpkgs/nixos/lib/utils.nix> { inherit lib config pkgs; };
 in
-${parts.join(".")}
+${["utils", ...parts].join(".")}
 \`\`\`
 `;
+    },
+  },
+  lib: {
+    qualifiedPrefix: "lib.nixos",
+    chipLabel: "NixOS lib",
+    tooltip:
+      "This function is not part of the lib module argument. The nixpkgs flake has it in lib.nixos. Without flakes, import it: import <nixpkgs/nixos/lib> { }",
+    usageMarkdown: (
+      parts,
+    ) => `This function is not part of the \`lib\` module argument.
+NixOS modules cannot reach it through \`{ lib, ... }:\`.
+
+In a flake, the \`nixpkgs\` input has it in lib.nixos:
+
+\`\`\`nix
+{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  outputs = { nixpkgs, ... }: {
+    # Use ${["nixpkgs.lib.nixos", ...parts].join(".")} here.
+  };
+}
+\`\`\`
+
+Without flakes, import it yourself:
+
+\`\`\`nix
+let
+  nixosLib = import <nixpkgs/nixos/lib> { };
+in
+${["nixosLib", ...parts].join(".")}
+\`\`\`
+`,
+  },
+};
+
+export function nixosSetOf(path: string[] | undefined): NixosSet | undefined {
+  const key = path?.[0] === "nixos" ? path[1] : undefined;
+  return key && Object.hasOwn(nixosSets, key) ? nixosSets[key] : undefined;
 }
 
-export const nixosUtilsHint =
-  'This function is not part of lib. NixOS passes it to modules as the "utils" argument. Outside of a NixOS module, build it yourself: import <nixpkgs/nixos/lib/utils.nix> { inherit lib config pkgs; }';
+export function qualifiedName(path: string[]): string {
+  const set = nixosSetOf(path);
+  return set
+    ? [set.qualifiedPrefix, ...path.slice(2)].join(".")
+    : path.join(".");
+}
