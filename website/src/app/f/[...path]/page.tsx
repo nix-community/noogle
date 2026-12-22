@@ -15,8 +15,7 @@ import { Box, Divider, Typography, Link, Chip } from "@mui/material";
 import {
   findType,
   interpretType,
-  isNixosUtils,
-  nixosUtilsUsage,
+  nixosSetOf,
   qualifiedName,
 } from "@/models/nix";
 import { FilterProvider } from "@/components/layout/filterContext";
@@ -100,6 +99,8 @@ const Toc = async (props: TocProps) => {
     </Box>
   );
 };
+
+const usageAnchorId = "usage-examples";
 
 const MDX = async ({ source }: { source: string }) => {
   const html = await parseMd(source);
@@ -213,8 +214,11 @@ export default async function Page(props: {
 
   // in case source rendering is skipped, source is a primop
   // That mean language docs MUST exist (unless export is incomplete)
+  const nixosSet = nixosSetOf(meta?.path);
   const usage =
-    meta?.path && isNixosUtils(meta.path) ? nixosUtilsUsage(meta.path) : "";
+    nixosSet && meta
+      ? `## Usage\n\n${nixosSet.usageMarkdown(meta.path.slice(2))}`
+      : "";
   const tocSource =
     (skipNixpkgsRender ? "" : source) +
     (languageDocs ? languageDocs?.doc : "") +
@@ -266,11 +270,11 @@ export default async function Page(props: {
                 <BackButton />
               </FilterProvider>
             </Suspense>
-            {usage && (
+            {nixosSet && (
               // The global `a` color would override the chip text color,
               // so the link wraps the chip instead of rendering it.
-              <Link href="#usage" underline="none" sx={{ mr: 1 }}>
-                <Chip clickable label="NixOS module argument" color="warning" />
+              <Link href={`#${usageAnchorId}`} underline="none" sx={{ mr: 1 }}>
+                <Chip clickable label={nixosSet.chipLabel} color="warning" />
               </Link>
             )}
             <Typography
@@ -386,7 +390,7 @@ export default async function Page(props: {
             )}
           </Box>
           {usage && (
-            <Box data-pagefind-ignore="all">
+            <Box id={usageAnchorId} data-pagefind-ignore="all">
               <MDX source={usage} />
             </Box>
           )}

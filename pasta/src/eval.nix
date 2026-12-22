@@ -22,6 +22,11 @@ let
     inherit lib pkgs;
     config = throw "noogle: nixos/lib/utils.nix needs a NixOS config";
   };
+  # The feature flag only turns off the "experimental" warning of evalModules.
+  nixos-lib = import (repo + "/nixos/lib") {
+    inherit lib;
+    featureFlags.minimalModules = { };
+  };
   tools = import ./tools.nix { inherit lib; };
   inherit (tools) getDocsFromSet collectFns toFile;
 
@@ -169,6 +174,14 @@ let
           mode = "recursive";
           # Option definitions, not functions that users call.
           ignores = [ "unitOptions" ];
+        };
+        nixos-lib = {
+          set = nixos-lib;
+          path = [
+            "nixos"
+            "lib"
+          ];
+          mode = "recursive";
         };
 
         ############# Shallow analysis
