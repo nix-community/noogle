@@ -128,5 +128,51 @@ export function categoryOf(path: string[] | undefined): string | undefined {
   return path?.[0];
 }
 
+/**
+ * The name that users type in Nix code.
+ * "nixos" only groups the NixOS sets in noogle, so the name drops it.
+ * Example: ["nixos", "utils", "escapeSystemdPath"] -> "utils.escapeSystemdPath"
+ */
+export function qualifiedName(path: string[]): string {
+  return (path[0] === "nixos" ? path.slice(1) : path).join(".");
+}
+
+/**
+ * Markdown that shows how to get a nixos.utils function.
+ * The heading gets the id "usage".
+ */
+export function nixosUtilsUsage(path: string[]): string {
+  const parts = path.slice(1);
+  const name = parts[parts.length - 1];
+  const parent = parts.slice(0, -1).join(".");
+  return `## Usage
+
+This function is not part of \`lib\`.
+NixOS passes it to modules as the \`utils\` argument.
+
+In a NixOS module:
+
+\`\`\`nix
+{ utils, ... }:
+let
+  inherit (${parent}) ${name};
+in
+{
+  # Use ${name} here.
+}
+\`\`\`
+
+Outside of a NixOS module, import it yourself.
+\`config\` must be a NixOS configuration.
+
+\`\`\`nix
+let
+  utils = import <nixpkgs/nixos/lib/utils.nix> { inherit lib config pkgs; };
+in
+${parts.join(".")}
+\`\`\`
+`;
+}
+
 export const nixosUtilsHint =
   'This function is not part of lib. NixOS passes it to modules as the "utils" argument. Outside of a NixOS module, build it yourself: import <nixpkgs/nixos/lib/utils.nix> { inherit lib config pkgs; }';

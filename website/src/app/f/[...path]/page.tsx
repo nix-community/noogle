@@ -16,7 +16,8 @@ import {
   findType,
   interpretType,
   isNixosUtils,
-  nixosUtilsHint,
+  nixosUtilsUsage,
+  qualifiedName,
 } from "@/models/nix";
 import { FilterProvider } from "@/components/layout/filterContext";
 import React, { Suspense } from "react";
@@ -211,8 +212,12 @@ export default async function Page(props: {
 
   // in case source rendering is skipped, source is a primop
   // That mean language docs MUST exist (unless export is incomplete)
+  const usage =
+    meta?.path && isNixosUtils(meta.path) ? nixosUtilsUsage(meta.path) : "";
   const tocSource =
-    (skipNixpkgsRender ? "" : source) + (languageDocs ? languageDocs?.doc : "");
+    (skipNixpkgsRender ? "" : source) +
+    (languageDocs ? languageDocs?.doc : "") +
+    usage;
   return (
     <>
       <Toc mdxSource={tocSource} title={item?.meta.title} />
@@ -260,6 +265,13 @@ export default async function Page(props: {
                 <BackButton />
               </FilterProvider>
             </Suspense>
+            {usage && (
+              // The global `a` color would override the chip text color,
+              // so the link wraps the chip instead of rendering it.
+              <Link href="#usage" underline="none" sx={{ mr: 1 }}>
+                <Chip clickable label="NixOS module argument" color="warning" />
+              </Link>
+            )}
             <Typography
               id={item?.meta.title}
               variant="h2"
@@ -269,12 +281,14 @@ export default async function Page(props: {
                 marginRight: "auto",
               }}
             >
-              {item?.meta.path?.map((p, idx) => (
-                <React.Fragment key={`${idx}-${p}`}>
-                  {idx !== 0 && "."}
-                  <span>{p}</span>
-                </React.Fragment>
-              ))}
+              {qualifiedName(item?.meta.path ?? [])
+                .split(".")
+                .map((p, idx) => (
+                  <React.Fragment key={`${idx}-${p}`}>
+                    {idx !== 0 && "."}
+                    <span>{p}</span>
+                  </React.Fragment>
+                ))}
             </Typography>
 
             {meta?.is_primop && meta.count_applied == 0 && (
@@ -300,13 +314,6 @@ export default async function Page(props: {
                 sx={{ ml: "auto", maxWidth: "10rem" }}
               />
             )}
-            {isNixosUtils(meta?.path) && (
-              <Chip
-                label="NixOS module argument"
-                color="warning"
-                sx={{ ml: "auto", maxWidth: "14rem" }}
-              />
-            )}
             <ShareButton />
           </Box>
           <Box sx={{ pl: 4, m: 1 }} data-pagefind-ignore="all">
@@ -321,15 +328,6 @@ export default async function Page(props: {
             <Box sx={{ width: "100%", px: 4 }}>
               <Chip label="Deprecated" color="error" sx={{ width: "100%" }} />
             </Box>
-          )}
-          {isNixosUtils(meta?.path) && (
-            <Typography
-              variant="body2"
-              sx={{ px: 4, py: 1 }}
-              data-pagefind-ignore="all"
-            >
-              {nixosUtilsHint}
-            </Typography>
           )}
           <Divider flexItem sx={{ mt: 2 }} />
 
@@ -386,6 +384,11 @@ export default async function Page(props: {
               </>
             )}
           </Box>
+          {usage && (
+            <Box data-pagefind-ignore="all">
+              <MDX source={usage} />
+            </Box>
+          )}
           <div data-pagefind-ignore="all">
             {(expr_code ||
               !!meta?.aliases?.length ||
