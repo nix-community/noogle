@@ -12,7 +12,12 @@ import type { Document } from "@/types/bindings/Document";
 import { getPrimopDescription } from "@/models/primop";
 import { extractExcerpt, extractHeadings, parseMd } from "@/utils";
 import { Box, Divider, Typography, Link, Chip } from "@mui/material";
-import { findType, interpretType } from "@/models/nix";
+import {
+  findType,
+  interpretType,
+  isNixosUtils,
+  nixosUtilsHint,
+} from "@/models/nix";
 import { FilterProvider } from "@/components/layout/filterContext";
 import React, { Suspense } from "react";
 import { PositionLink } from "@/components/PositionLink";
@@ -295,6 +300,13 @@ export default async function Page(props: {
                 sx={{ ml: "auto", maxWidth: "10rem" }}
               />
             )}
+            {isNixosUtils(meta?.path) && (
+              <Chip
+                label="NixOS module argument"
+                color="warning"
+                sx={{ ml: "auto", maxWidth: "14rem" }}
+              />
+            )}
             <ShareButton />
           </Box>
           <Box sx={{ pl: 4, m: 1 }} data-pagefind-ignore="all">
@@ -309,6 +321,15 @@ export default async function Page(props: {
             <Box sx={{ width: "100%", px: 4 }}>
               <Chip label="Deprecated" color="error" sx={{ width: "100%" }} />
             </Box>
+          )}
+          {isNixosUtils(meta?.path) && (
+            <Typography
+              variant="body2"
+              sx={{ px: 4, py: 1 }}
+              data-pagefind-ignore="all"
+            >
+              {nixosUtilsHint}
+            </Typography>
           )}
           <Divider flexItem sx={{ mt: 2 }} />
 

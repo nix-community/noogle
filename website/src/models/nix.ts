@@ -108,3 +108,14 @@ export function findTypeByPath(path: string[]): string | undefined {
   }
   return undefined;
 }
+
+/**
+ * NixOS passes `nixos/lib/utils.nix` to modules as the `utils` argument.
+ * These functions are not part of `lib`.
+ */
+export function isNixosUtils(path: string[] | undefined): boolean {
+  return path?.[0] === "utils";
+}
+
+export const nixosUtilsHint =
+  'This function is not part of lib. NixOS passes it to modules as the "utils" argument. Outside of a NixOS module, build it yourself: import <nixpkgs/nixos/lib/utils.nix> { inherit lib config pkgs; }';
