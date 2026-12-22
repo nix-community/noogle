@@ -482,21 +482,15 @@ impl<'a> DocComment<'a> for DocIndex<'a> {
             if let Some(Some(expr)) = expr {
                 let doc = match expr.kind() {
                     rnix::SyntaxKind::NODE_LAMBDA => {
-                        let (_outer_lambda, count_applied) = get_parent_lambda(expr);
+                        let (outer_lambda, count_applied) = get_parent_lambda(expr);
                         let res = get_expr_docs(expr);
 
-                        if res.is_none() {
-                            NixDocComment {
-                                content: None,
-                                count_applied: Some(count_applied),
-                                expr: Some(expr.clone()),
-                            }
-                        } else {
-                            NixDocComment {
-                                content: res.as_ref().map(|v| v.0.to_owned()),
-                                count_applied: Some(count_applied),
-                                expr: res.as_ref().map(|v| v.1.to_owned()),
-                            }
+                        NixDocComment {
+                            content: res.as_ref().map(|v| v.0.to_owned()),
+                            count_applied: Some(count_applied),
+                            expr: enclosing_binding(&outer_lambda)
+                                .or_else(|| res.map(|v| v.1))
+                                .or_else(|| Some(expr.clone())),
                         }
                     }
                     _ => {
@@ -556,6 +550,37 @@ fn get_parent_lambda(expr: &SyntaxNode) -> (SyntaxNode, usize) {
         lambda_parent = peek_parent_lambda(node);
     }
     (res, count_outer_lambda)
+}
+
+/// Returns the attribute binding around a lambda,
+/// if a `let`, `with`, `assert` or parentheses sit between the binding and the lambda.
+///
+/// ```nix
+/// foo = let a = 1; in x: x + a;
+/// ```
+///
+/// Returns the whole `foo = ...;` binding, because the lambda alone misses `a`.
+fn enclosing_binding(lambda: &SyntaxNode) -> Option<SyntaxNode> {
+    let mut node = lambda.clone();
+    let mut wrapped = false;
+    while let Some(parent) = node.parent() {
+        let is_body = match_ast! {
+            match parent {
+                ast::LetIn(it) => it.body().is_some_and(|b| b.syntax() == &node),
+                ast::With(it) => it.body().is_some_and(|b| b.syntax() == &node),
+                ast::Assert(it) => it.body().is_some_and(|b| b.syntax() == &node),
+                ast::Paren(it) => it.expr().is_some_and(|b| b.syntax() == &node),
+                ast::AttrpathValue(_) => return wrapped.then_some(parent),
+                _ => false,
+            }
+        };
+        if !is_body {
+            return None;
+        }
+        wrapped = true;
+        node = parent;
+    }
+    None
 }
 
 fn peek_parent_lambda(expr: &SyntaxNode) -> Option<SyntaxNode> {
